@@ -19,7 +19,7 @@ final class PermissionMonitor {
     }
 
     /// Re-reads every permission. macOS does not announce changes, so the
-    /// menu calls this each time it opens.
+    /// menu calls this every second while it is open.
     func refresh() {
         report = PermissionReport(states: [
             .accessibility: Self.accessibilityState(),
@@ -28,8 +28,12 @@ final class PermissionMonitor {
         ])
     }
 
-    /// Shows the system prompt where macOS allows one, otherwise opens the
-    /// right page of System Settings.
+    /// Asks macOS for a permission.
+    ///
+    /// Camera has a reliable system prompt. Accessibility and Screen
+    /// Recording do not: macOS shows their prompt at most once per app, and
+    /// often not at all. For those two, Teller registers itself (so it
+    /// appears in the list) and then opens the right page of System Settings.
     func request(_ permission: Permission) {
         guard report.state(of: permission) == .notGranted else {
             openSystemSettings(for: permission)
@@ -43,10 +47,10 @@ final class PermissionMonitor {
             // across threads.
             let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
             _ = AXIsProcessTrustedWithOptions(options)
-            refresh()
+            openSystemSettings(for: permission)
         case .screenRecording:
             _ = CGRequestScreenCaptureAccess()
-            refresh()
+            openSystemSettings(for: permission)
         case .camera:
             Task {
                 _ = await AVCaptureDevice.requestAccess(for: .video)

@@ -24,7 +24,17 @@ struct MenuContentView: View {
         }
         .padding(16)
         .frame(width: 320)
-        .onAppear { permissions.refresh() }
+        .task { await refreshWhileOpen() }
+    }
+
+    /// Keeps the rows current while the panel is open, so a switch flipped
+    /// in System Settings shows up within a second. SwiftUI cancels this task
+    /// when the panel closes.
+    private func refreshWhileOpen() async {
+        while !Task.isCancelled {
+            permissions.refresh()
+            try? await Task.sleep(for: .seconds(1))
+        }
     }
 
     private var header: some View {
