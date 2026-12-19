@@ -54,4 +54,7 @@ targets:
         # keeps permissions across rebuilds.
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
+        # Keep Debug builds as one executable. Xcode's split-out debug dylib
+        # would keep the ad hoc signature when scripts/build.sh re-signs.
+        ENABLE_DEBUG_DYLIB: NO
     scheme: {}

@@ -23,6 +23,12 @@ APP="build/Build/Products/Debug/Teller.app"
 # there is one, so macOS keeps Teller's permissions across rebuilds.
 IDENTITY="$(scripts/signing.sh)"
 if [[ -n "${IDENTITY}" ]]; then
+    # Sign nested code first: the hardened runtime refuses to load a library
+    # signed by a different certificate than the app.
+    while IFS= read -r -d '' nested; do
+        codesign --force --options runtime --timestamp=none \
+            --sign "${IDENTITY}" "${nested}"
+    done < <(find "${APP}/Contents" \( -name '*.dylib' -o -name '*.framework' \) -print0)
     codesign --force --options runtime --timestamp=none \
         --entitlements App/Teller.entitlements \
         --sign "${IDENTITY}" "${APP}"
