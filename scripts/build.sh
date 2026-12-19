@@ -9,21 +9,28 @@ cd "${ROOT}"
 scripts/bootstrap.sh
 .tools/xcodegen/bin/xcodegen generate --quiet
 
-SIGNING_SETTINGS=()
-while IFS= read -r setting; do
-    SIGNING_SETTINGS+=("${setting}")
-done < <(scripts/signing.sh)
-if [[ ${#SIGNING_SETTINGS[@]} -eq 0 ]]; then
-    echo "No Apple Development certificate found; signing ad hoc." >&2
-    echo "macOS may forget Teller's permissions after each rebuild." >&2
-fi
-
 xcodebuild \
     -project Teller.xcodeproj \
     -scheme Teller \
     -configuration Debug \
     -derivedDataPath build \
     -quiet \
-    build \
-    ${SIGNING_SETTINGS[@]+"${SIGNING_SETTINGS[@]}"}
-echo "Built build/Build/Products/Debug/Teller.app"
+    build
+
+APP="build/Build/Products/Debug/Teller.app"
+
+# Xcode signs ad hoc (see project.yml). Re-sign with a stable certificate when
+# there is one, so macOS keeps Teller's permissions across rebuilds.
+IDENTITY="$(scripts/signing.sh)"
+if [[ -n "${IDENTITY}" ]]; then
+    codesign --force --options runtime --timestamp=none \
+        --entitlements App/Teller.entitlements \
+        --sign "${IDENTITY}" "${APP}"
+    codesign --verify --strict "${APP}"
+    echo "Signed with certificate ${IDENTITY}."
+else
+    echo "No signing certificate found; Teller is signed ad hoc." >&2
+    echo "Run scripts/make-signing-cert.sh once so permissions survive rebuilds." >&2
+fi
+
+echo "Built ${APP}"

@@ -11,9 +11,9 @@ spoken check-in through your earbuds.
 
 - A Mac with Apple silicon (M1 or later) on macOS 26 or newer
 - Xcode, selected with `sudo xcode-select -s /Applications/Xcode.app`
-- An Apple Development certificate (Xcode › Settings › Accounts › Manage
-  Certificates). A free Apple ID works. Without one, Teller is signed ad hoc
-  and macOS forgets its permissions after every rebuild.
+- A signing certificate, so macOS keeps Teller's permissions across rebuilds.
+  Run `scripts/make-signing-cert.sh` once to make a local one (no Apple ID
+  needed). An Apple Development certificate is used instead if you have one.
 
 ## Run it
 

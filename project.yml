@@ -49,9 +49,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.tellerapp.Teller
         ENABLE_HARDENED_RUNTIME: YES
         CODE_SIGN_STYLE: Manual
-        # "-" signs locally with no certificate. scripts/build.sh replaces
-        # this with your Apple Development certificate when you have one, so
-        # macOS keeps permissions across rebuilds.
+        # "-" signs locally with no certificate. scripts/build.sh then
+        # re-signs with a stable certificate when there is one, so macOS
+        # keeps permissions across rebuilds.
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
     scheme: {}

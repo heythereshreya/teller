@@ -1,30 +1,19 @@
 #!/usr/bin/env bash
-# Finds the Apple Development certificate in the login keychain and prints
-# xcodebuild settings that sign with it. A stable signature lets macOS keep
-# Teller's permissions across rebuilds.
+# Prints the SHA-1 of the certificate Teller's builds should be signed with:
+# an Apple Development certificate if you have one, otherwise
+# "Teller Local Signing" (made by scripts/make-signing-cert.sh).
 #
-# Prints nothing if there is no such certificate (for example on CI), and the
-# build then falls back to local ad hoc signing from project.yml.
+# Prints nothing if neither exists (for example on CI), and the build stays
+# ad hoc signed.
 set -euo pipefail
 
-IDENTITY_LINE="$(security find-identity -v -p codesigning 2>/dev/null \
-    | grep '"Apple Development:' | head -n 1 || true)"
-if [[ -z "${IDENTITY_LINE}" ]]; then
-    exit 0
-fi
+IDENTITIES="$(security find-identity -p codesigning 2>/dev/null || true)"
 
-# The line looks like:  1) 0123ABCD... "Apple Development: Name (ABC123)"
-HASH="$(awk '{print $2}' <<<"${IDENTITY_LINE}")"
-NAME="$(sed -E 's/^[^"]*"([^"]+)".*$/\1/' <<<"${IDENTITY_LINE}")"
-
-# The team ID is the certificate's organisational unit (OU).
-TEAM="$(security find-certificate -c "${NAME}" -p 2>/dev/null \
-    | openssl x509 -noout -subject -nameopt multiline 2>/dev/null \
-    | awk -F' = ' '/organizationalUnitName/ {print $2; exit}')"
-if [[ -z "${TEAM}" ]]; then
-    echo "Found \"${NAME}\" but couldn't read its team ID; signing ad hoc." >&2
-    exit 0
-fi
-
-echo "Signing with \"${NAME}\" (team ${TEAM})." >&2
-printf '%s\n' "CODE_SIGN_IDENTITY=${HASH}" "DEVELOPMENT_TEAM=${TEAM}"
+for NAME in '"Apple Development:' '"Teller Local Signing"'; do
+    # A line looks like:  1) 0123ABCD... "Apple Development: Name (ABC123)"
+    HASH="$(grep -F "${NAME}" <<<"${IDENTITIES}" | head -n 1 | awk '{print $2}' || true)"
+    if [[ -n "${HASH}" ]]; then
+        echo "${HASH}"
+        exit 0
+    fi
+done
