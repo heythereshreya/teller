@@ -11,18 +11,25 @@ struct PermissionReportTests {
         #expect(report.state(of: .camera) == .notGranted)
     }
 
-    @Test("Titles-only mode needs only Accessibility")
-    func titlesOnlyNeedsAccessibility() {
-        let report = PermissionReport(states: [.accessibility: .granted])
+    @Test("Apps-only mode works with no permissions at all")
+    func appsOnlyNeedsNothing() {
+        let report = PermissionReport(states: [:])
 
-        #expect(report.isReady(for: .titlesOnly))
+        #expect(report.isReady(for: .appsOnly))
         #expect(!report.isReady(for: .screen))
+    }
+
+    @Test("Screen mode needs only Screen Recording")
+    func screenNeedsScreenRecording() {
+        let report = PermissionReport(states: [.screenRecording: .granted])
+
+        #expect(report.isReady(for: .screen))
+        #expect(!report.isReady(for: .full))
     }
 
     @Test("Full mode lists every missing permission in asking order")
     func fullModeListsMissingInOrder() {
         let report = PermissionReport(states: [
-            .accessibility: .granted,
             .screenRecording: .notGranted,
             .camera: .denied,
         ])
@@ -32,15 +39,14 @@ struct PermissionReportTests {
 
     @Test("A denied permission is still missing")
     func deniedIsMissing() {
-        let report = PermissionReport(states: [.accessibility: .denied])
+        let report = PermissionReport(states: [.screenRecording: .denied])
 
-        #expect(report.missing(for: .titlesOnly) == [.accessibility])
+        #expect(report.missing(for: .screen) == [.screenRecording])
     }
 
-    @Test("Full mode is ready once all three are granted")
+    @Test("Full mode is ready once both are granted")
     func fullModeReady() {
         let report = PermissionReport(states: [
-            .accessibility: .granted,
             .screenRecording: .granted,
             .camera: .granted,
         ])
@@ -58,5 +64,14 @@ struct PermissionReportTests {
             let heavierNeeds = Set(heavier.requiredPermissions)
             #expect(lighterNeeds.isStrictSubset(of: heavierNeeds))
         }
+    }
+
+    @Test("No mode ever asks for Accessibility")
+    func noModeAsksForAccessibility() {
+        // Accessibility brings up macOS 27.3's red override warning, so it
+        // must never come back as a Permission case.
+        let names = Permission.allCases.map(\.rawValue)
+
+        #expect(!names.contains("accessibility"))
     }
 }

@@ -18,6 +18,6 @@ struct TellerApp: App {
 /// Settings that are fixed for now and become user choices later.
 enum AppSettings {
     /// Full mode in the founder's test build. Onboarding will let each person
-    /// choose, with titles-only as the lightest option.
+    /// choose, with apps-only (no permissions) as the lightest option.
     static let watchMode: WatchMode = .full
 }

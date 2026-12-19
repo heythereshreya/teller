@@ -1,6 +1,5 @@
 import AVFoundation
 import AppKit
-import ApplicationServices
 import CoreGraphics
 import Observation
 import TellerCore
@@ -27,7 +26,6 @@ final class PermissionMonitor {
     /// menu calls this every second while it is open.
     func refresh() {
         report = PermissionReport(states: [
-            .accessibility: Self.accessibilityState(),
             .screenRecording: Self.screenRecordingState(),
             .camera: Self.cameraState(),
         ])
@@ -38,10 +36,10 @@ final class PermissionMonitor {
 
     /// Asks macOS for a permission.
     ///
-    /// Camera has a reliable system prompt. Accessibility and Screen
-    /// Recording do not: macOS shows their prompt at most once per app, and
-    /// often not at all. For those two, Teller registers itself (so it
-    /// appears in the list) and then opens the right page of System Settings.
+    /// Camera has a reliable system prompt. Screen Recording does not: macOS
+    /// shows its prompt at most once per app, and often not at all. For that
+    /// one, Teller registers itself (so it appears in the list) and then
+    /// opens the right page of System Settings.
     func request(_ permission: Permission) {
         guard report.state(of: permission) == .notGranted else {
             openSystemSettings(for: permission)
@@ -49,13 +47,6 @@ final class PermissionMonitor {
         }
 
         switch permission {
-        case .accessibility:
-            // The literal key avoids reading the C global
-            // `kAXTrustedCheckOptionPrompt`, which Swift 6 flags as unsafe
-            // across threads.
-            let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
-            _ = AXIsProcessTrustedWithOptions(options)
-            openSystemSettings(for: permission)
         case .screenRecording:
             _ = CGRequestScreenCaptureAccess()
             screenRecordingNeedsRestart = true
@@ -72,7 +63,6 @@ final class PermissionMonitor {
     func openSystemSettings(for permission: Permission) {
         let anchor =
             switch permission {
-            case .accessibility: "Privacy_Accessibility"
             case .screenRecording: "Privacy_ScreenCapture"
             case .camera: "Privacy_Camera"
             }
@@ -82,11 +72,6 @@ final class PermissionMonitor {
     }
 
     // MARK: - Reading each permission
-
-    /// macOS only says yes or no here, so "no" is treated as not granted yet.
-    private static func accessibilityState() -> PermissionState {
-        AXIsProcessTrusted() ? .granted : .notGranted
-    }
 
     /// macOS only says yes or no here, so "no" is treated as not granted yet.
     private static func screenRecordingState() -> PermissionState {
