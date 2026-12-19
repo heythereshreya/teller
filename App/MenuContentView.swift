@@ -19,6 +19,9 @@ struct MenuContentView: View {
                     onRequest: { permissions.request(permission) }
                 )
             }
+            if permissions.screenRecordingNeedsRestart {
+                restartHint
+            }
             Divider()
             footer
         }
@@ -53,6 +56,17 @@ struct MenuContentView: View {
         case 0: return "Ready · \(mode.title)"
         case 1: return "Needs 1 permission · \(mode.title)"
         default: return "Needs \(missingCount) permissions · \(mode.title)"
+        }
+    }
+
+    private var restartHint: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("Turned on Screen Recording? Teller needs a restart to see it.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Button("Restart Teller") { AppRelauncher.relaunch() }
         }
     }
 

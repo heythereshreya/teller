@@ -14,6 +14,11 @@ import TellerCore
 final class PermissionMonitor {
     private(set) var report = PermissionReport(states: [:])
 
+    /// True once the person has been sent to turn on Screen Recording.
+    /// macOS only reports that grant to an app after it restarts, so the menu
+    /// offers a restart until the grant shows up.
+    private(set) var screenRecordingNeedsRestart = false
+
     init() {
         refresh()
     }
@@ -26,6 +31,9 @@ final class PermissionMonitor {
             .screenRecording: Self.screenRecordingState(),
             .camera: Self.cameraState(),
         ])
+        if report.state(of: .screenRecording) == .granted {
+            screenRecordingNeedsRestart = false
+        }
     }
 
     /// Asks macOS for a permission.
@@ -50,6 +58,7 @@ final class PermissionMonitor {
             openSystemSettings(for: permission)
         case .screenRecording:
             _ = CGRequestScreenCaptureAccess()
+            screenRecordingNeedsRestart = true
             openSystemSettings(for: permission)
         case .camera:
             Task {
