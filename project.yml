@@ -1,0 +1,60 @@
+# XcodeGen reads this file to make Teller.xcodeproj. The generated project is
+# not committed: run scripts/build.sh, which regenerates it every time.
+name: Teller
+options:
+  bundleIdPrefix: com.tellerapp
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    GCC_TREAT_WARNINGS_AS_ERRORS: YES
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+
+packages:
+  TellerCore:
+    path: TellerCore
+
+targets:
+  Teller:
+    type: application
+    platform: macOS
+    sources:
+      - App
+    dependencies:
+      - package: TellerCore
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Teller
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        LSMinimumSystemVersion: "26.0"
+        # Menu bar only: no Dock icon, no main window.
+        LSUIElement: true
+        NSCameraUsageDescription: >-
+          In full mode, Teller looks at one camera frame every few seconds to
+          tell if you're at your desk or on your phone. Frames are never saved
+          and never leave your Mac.
+    entitlements:
+      path: App/Teller.entitlements
+      properties:
+        # Needed for the camera under the hardened runtime.
+        com.apple.security.device.camera: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tellerapp.Teller
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Manual
+        # "-" signs locally with no certificate. scripts/build.sh then
+        # re-signs with a stable certificate when there is one, so macOS
+        # keeps permissions across rebuilds.
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+        # Keep Debug builds as one executable. Xcode's split-out debug dylib
+        # would keep the ad hoc signature when scripts/build.sh re-signs.
+        ENABLE_DEBUG_DYLIB: NO
+    scheme: {}
